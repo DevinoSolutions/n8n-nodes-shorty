@@ -66,5 +66,8 @@
 	},
 	"peerDependencies": {
 		"n8n-workflow": "*"
+	},
+	"overrides": {
+		"cross-spawn": ">=7.1.1 <8.0.0"
 	}
 }
