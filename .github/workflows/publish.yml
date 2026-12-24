@@ -19,23 +19,15 @@
 #
 # Repository: github.com/DevinoSolutions/n8n-nodes-shorty (private until the owner makes it public, MIT).
 #
-# First release (the package does not exist on npm yet, and npm cannot attach a
-# trusted publisher to a package that does not exist):
-#   1. Mint a short-lived granular npm token with publish rights.
-#   2. Add it as the NPM_TOKEN repository secret.
-#   3. Push the first version tag. This workflow publishes with provenance.
-#   4. Configure the trusted publisher below, then delete the NPM_TOKEN secret
-#      and revoke the token.
-#
-# Every later release — OIDC Trusted Publishing (no long-lived secrets):
+# Releases use OIDC Trusted Publishing (no long-lived secrets, no npm token):
 #   On npmjs.com, open the package settings → "Trusted Publisher" → GitHub Actions:
 #        Repository owner: DevinoSolutions
 #        Repository name:  n8n-nodes-shorty
 #        Workflow name:    publish.yml   (matched exactly; renaming breaks publishing)
 #        Environment:      (leave blank)
-#   With NPM_TOKEN unset, npm uses GitHub's OIDC token instead.
+#   npm uses GitHub's OIDC token; this workflow does not read any npm token.
 #
-# Both paths publish with --provenance. Provenance is signed by GitHub's OIDC
+# Publishing uses --provenance. Provenance is signed by GitHub's OIDC
 # infrastructure regardless of how npm authentication is handled, and n8n's
 # Creator Portal requires it for verified community nodes.
 #
@@ -63,6 +55,9 @@ on:
       # See "TAG CONVENTION" above if you prefer tags with a "v" prefix.
       - '*.*.*'
 
+permissions:
+  contents: read
+
 jobs:
   publish:
     name: Publish to npm
@@ -88,15 +83,7 @@ jobs:
         run: 'npm ci'
 
       - name: Release
-        # Publishes to npm with a provenance attestation (requires id-token: write above).
-        # Lint and build run automatically as part of the release process.
-        #
-        # Option A (OIDC): leave NPM_TOKEN unset — the token step is skipped and
-        #   npm uses the OIDC exchange instead.
-        # Option B (token): set NPM_TOKEN in repo secrets — it is written to
-        #   .npmrc here before publishing.
-        run: |
-          [ -n "$NPM_TOKEN" ] && npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
-          npm run release
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        # Publishes to npm with a provenance attestation (requires id-token: write above)
+        # using the OIDC trusted publisher. Lint and build run automatically as part of
+        # the release process.
+        run: npm run release
